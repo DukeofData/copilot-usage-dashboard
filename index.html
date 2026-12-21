@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Copilot &amp; Agents Adoption Dashboard</title>
+<script>
+  (() => {
+    const param = new URLSearchParams(window.location.search).get("scoutTheme");
+    const theme =
+      param || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    document.documentElement.setAttribute("data-theme", theme);
+  })();
+</script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+:root {
+  color-scheme: light;
+  --cp-bg: #f3f5f9;
+  --cp-bg-elevated: #ffffff;
+  --cp-surface: #ffffff;
+  --cp-surface-soft: #f1f4f9;
+  --cp-border: #e1e6ef;
+  --cp-border-strong: #94a0b8;
+  --cp-text: #1b2333;
+  --cp-text-muted: #556079;
+  --cp-text-soft: #6b7690;
+  --cp-accent: #0f6cbd;
+  --cp-accent-hover: #0c5a9e;
+  --cp-accent-soft: rgba(15, 108, 189, 0.09);
+  --cp-accent-fg: #ffffff;
+  --cp-success: #16a34a;
+  --cp-danger: #dc2626;
+  --cp-warning: #f59e0b;
+  --cp-link: #0f6cbd;
+  --cp-shadow: 0 0 2px rgba(0,0,0,0.12), 0 1px 2px rgba(0,0,0,0.14);
+  --cp-highlight: rgba(15, 108, 189, 0.14);
+  --c1: #0f6cbd; --c2: #4f52b2; --c3: #2aa0d6; --c4: #7a86a3;
+  --c5: #8a6bd1; --c6: #1fa38a; --c7: #d98a2b; --c8: #b4bccd;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --cp-bg: #12161f;
+  --cp-bg-elevated: #181d29;
+  --cp-surface: #1b2130;
+  --cp-surface-soft: #232a3b;
+  --cp-border: #2d3549;
+  --cp-border-strong: #4b5772;
+  --cp-text: #e6eaf3;
+  --cp-text-muted: #9aa5bd;
+  --cp-text-soft: #b3bdd1;
+  --cp-accent: #5eaaf0;
+  --cp-accent-hover: #7bbcf5;
+  --cp-accent-soft: rgba(94, 170, 240, 0.14);
+  --cp-accent-fg: #0b1220;
+  --cp-success: #4ade80;
+  --cp-danger: #f87171;
+  --cp-warning: #fbbf24;
+  --cp-link: #5eaaf0;
+  --cp-shadow: 0 0 2px rgba(0,0,0,0.5), 0 1px 3px rgba(0,0,0,0.4);
+  --cp-highlight: rgba(94, 170, 240, 0.18);
+  --c1: #5eaaf0; --c2: #8b8ff0; --c3: #4fc3f0; --c4: #8d99b5;
+  --c5: #b79cf2; --c6: #45cdb0; --c7: #f0b35c; --c8: #5a6580;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--cp-bg); color: var(--cp-text);
+  font-family: "Segoe UI", Aptos, Calibri, -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 14px; line-height: 1.45;
+}
+.wrap { max-width: 1320px; margin: 0 auto; padding: 24px 24px 48px; }
+header { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+h1 { font-size: 24px; margin: 0; font-weight: 650; letter-spacing: -0.01em; }
+.sub { color: var(--cp-text-muted); font-size: 13px; margin-top: 2px; }
+.btn {
+  background: var(--cp-surface); color: var(--cp-text); border: 1px solid var(--cp-border);
+  border-radius: 0.625rem; padding: 8px 14px; cursor: pointer; font: inherit; box-shadow: var(--cp-shadow);
+}
+.btn:hover { border-color: var(--cp-accent); color: var(--cp-accent); }
+.btn.primary { background: var(--cp-accent); color: var(--cp-accent-fg); border-color: var(--cp-accent); }
+.btn.primary:hover { background: var(--cp-accent-hover); color: var(--cp-accent-fg); }
+.card { background: var(--cp-surface); border: 1px solid var(--cp-border); border-radius: 16px; box-shadow: var(--cp-shadow); padding: 18px 20px; }
+.card h3 { margin: 0 0 2px; font-size: 15px; font-weight: 600; }
+.card .hint { color: var(--cp-text-soft); font-size: 12px; margin-bottom: 12px; }
+.filters { display: grid; grid-template-columns: repeat(6, 1fr) auto; gap: 12px; align-items: end; margin-bottom: 12px; }
+.filters label { display: flex; flex-direction: column; gap: 4px; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--cp-text-muted); font-weight: 600; }
+select, input[type=search] {
+  background: var(--cp-surface-soft); color: var(--cp-text); border: 1px solid var(--cp-border);
+  border-radius: 0.625rem; padding: 8px 10px; font: inherit; width: 100%; text-transform: none; letter-spacing: 0; font-weight: 400;
+}
+select:focus, input:focus { outline: 2px solid var(--cp-accent); outline-offset: 0; }
+.chips { display: flex; gap: 8px; flex-wrap: wrap; min-height: 28px; margin-bottom: 16px; align-items: center; }
+.chip { background: var(--cp-accent-soft); color: var(--cp-accent); border-radius: 999px; padding: 3px 10px; font-size: 12px; cursor: pointer; border: 1px solid transparent; }
+.chip:hover { border-color: var(--cp-accent); }
+.kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; margin-bottom: 18px; }
+.kpi { padding: 16px 18px; position: relative; overflow: hidden; }
+.kpi::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--cp-accent); }
+.kpi .l { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--cp-text-muted); font-weight: 600; }
+.kpi .v { font-size: 26px; font-weight: 650; margin: 4px 0 2px; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+.kpi .v.sm { font-size: 18px; line-height: 1.25; padding: 5px 0 4px; }
+.kpi .s { font-size: 12px; color: var(--cp-text-soft); }
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--cp-border); margin-bottom: 18px; }
+.tab { background: none; border: none; color: var(--cp-text-muted); font: inherit; font-weight: 600; padding: 10px 16px; cursor: pointer; border-bottom: 3px solid transparent; margin-bottom: -1px; }
+.tab:hover { color: var(--cp-text); }
+.tab.active { color: var(--cp-accent); border-bottom-color: var(--cp-accent); }
+.panel { display: none; }
+.panel.active { display: block; }
+.grid { display: grid; gap: 16px; }
+.g2 { grid-template-columns: 1fr 1fr; }
+.g3 { grid-template-columns: repeat(3, 1fr); }
+.chart { position: relative; height: 300px; }
+.chart.tall { height: 360px; }
+.insights { background: linear-gradient(135deg, var(--cp-accent-soft), transparent 70%), var(--cp-surface); border-left: 4px solid var(--cp-accent); margin-bottom: 16px; }
+.insights ul { margin: 8px 0 0; padding-left: 20px; }
+.insights li { margin: 5px 0; }
+.tblwrap { max-height: 440px; overflow: auto; border: 1px solid var(--cp-border); border-radius: 10px; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th { position: sticky; top: 0; background: var(--cp-surface-soft); text-align: left; padding: 9px 12px; cursor: pointer; user-select: none; white-space: nowrap; font-weight: 600; border-bottom: 1px solid var(--cp-border); }
+th:hover { color: var(--cp-accent); }
+th .ar { color: var(--cp-accent); margin-left: 4px; }
+td { padding: 8px 12px; border-bottom: 1px solid var(--cp-border); vertical-align: top; }
+tr:hover td { background: var(--cp-accent-soft); }
+td.num { text-align: right; font-variant-numeric: tabular-nums; }
+.pill { display: inline-block; padding: 1px 9px; border-radius: 999px; font-size: 11.5px; background: var(--cp-surface-soft); border: 1px solid var(--cp-border); white-space: nowrap; }
+.pill.p-power { background: var(--cp-accent-soft); color: var(--cp-accent); border-color: transparent; font-weight: 600; }
+.dot { color: var(--cp-accent); font-weight: 700; }
+.dim { color: var(--cp-border-strong); }
+.toolbar { display: flex; gap: 12px; margin-bottom: 10px; align-items: center; }
+.toolbar input { max-width: 340px; }
+.toolbar .count { color: var(--cp-text-soft); font-size: 12px; margin-left: auto; }
+.empty { color: var(--cp-text-soft); text-align: center; padding: 40px 0; }
+footer { color: var(--cp-text-soft); font-size: 12px; margin-top: 24px; }
+@media (max-width: 1100px) {
+  .filters { grid-template-columns: repeat(3, 1fr); } .kpis { grid-template-columns: repeat(2, 1fr); }
+  .g2, .g3 { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Copilot &amp; AI Agents Adoption</h1>
+      <div class="sub" id="sub"></div>
+    </div>
+    <button class="btn" id="themeBtn" type="button">Toggle light / dark</button>
+  </header>
+
+  <section class="card" style="padding:14px 18px;margin-bottom:12px">
+    <div class="filters" id="filters"></div>
+    <div class="chips" id="chips"></div>
+  </section>
+
+  <section class="kpis" id="kpis"></section>
+
+  <nav class="tabs" id="tabs">
+    <button class="tab active" data-tab="exec" type="button">Executive Overview</button>
+    <button class="tab" data-tab="agents" type="button">Agents Breakdown</button>
+    <button class="tab" data-tab="usage" type="button">Copilot App Usage</button>
+  </nav>
+
+  <section class="card insights" id="insights"></section>
+
+  <div class="panel active" id="p-exec">
+    <div class="grid g2">
+      <div class="card"><h3>Who is adopting</h3><div class="hint">Licensed users by Copilot engagement level (click a slice to filter)</div><div class="chart"><canvas id="cExecSeg"></canvas></div></div>
+      <div class="card"><h3>Adoption by company</h3><div class="hint">Licensed users, active users and agent builders (click a bar to filter)</div><div class="chart"><canvas id="cExecCo"></canvas></div></div>
+      <div class="card"><h3>Biggest use cases for agents</h3><div class="hint">Agents by primary use case (click to filter)</div><div class="chart tall"><canvas id="cExecUC"></canvas></div></div>
+      <div class="card"><h3>Top Copilot prompt users</h3><div class="hint">Total prompts submitted, top 10 (click to filter)</div><div class="chart tall"><canvas id="cExecTop"></canvas></div></div>
+    </div>
+  </div>
+
+  <div class="panel" id="p-agents">
+    <div class="grid g3" style="margin-bottom:16px">
+      <div class="card"><h3>Primary use case</h3><div class="hint">Share of agents (click to filter)</div><div class="chart"><canvas id="cAgUC"></canvas></div></div>
+      <div class="card"><h3>Agent creators</h3><div class="hint">Agents built per creator (click to filter)</div><div class="chart"><canvas id="cAgCr"></canvas></div></div>
+      <div class="card"><h3>Builders vs. users</h3><div class="hint">Licensed users who have built at least one agent</div><div class="chart"><canvas id="cAgBU"></canvas></div></div>
+    </div>
+    <div class="grid g2" style="margin-bottom:16px">
+      <div class="card"><h3>Agents created over time</h3><div class="hint">By quarter created (click to filter)</div><div class="chart"><canvas id="cAgTime"></canvas></div></div>
+      <div class="card"><h3>Use case mix by creator</h3><div class="hint">Top creators, stacked by primary use case</div><div class="chart"><canvas id="cAgStack"></canvas></div></div>
+    </div>
+    <div class="card">
+      <h3>Agent register</h3><div class="hint">Search and sort; filters above apply</div>
+      <div class="toolbar"><input type="search" id="qAg" placeholder="Search agent, creator or use case…"><span class="count" id="nAg"></span></div>
+      <div class="tblwrap"><table id="tAg"></table></div>
+    </div>
+  </div>
+
+  <div class="panel" id="p-usage">
+    <div class="grid g2" style="margin-bottom:16px">
+      <div class="card"><h3>General Copilot vs. individual apps</h3><div class="hint">Users who have used each surface, and those active in the last 90 days (click a bar to filter)</div><div class="chart"><canvas id="cUsApp"></canvas></div></div>
+      <div class="card"><h3>Where prompts are submitted</h3><div class="hint">Copilot Chat (work / web) vs. prompts in apps</div><div class="chart"><canvas id="cUsPrompt"></canvas></div></div>
+      <div class="card"><h3>Power users vs. casual users</h3><div class="hint">Power ≥200 prompts · Regular 50–199 · Casual 1–49 · Dormant 0 (click to filter)</div><div class="chart"><canvas id="cUsSeg"></canvas></div></div>
+      <div class="card"><h3>Top 10 users by prompts</h3><div class="hint">Stacked by prompt source (click to filter)</div><div class="chart"><canvas id="cUsTop"></canvas></div></div>
+    </div>
+    <div class="card">
+      <h3>User activity</h3><div class="hint">✓ = has used the Copilot surface · filters above apply</div>
+      <div class="toolbar"><input type="search" id="qUs" placeholder="Search user…"><span class="count" id="nUs"></span></div>
+      <div class="tblwrap"><table id="tUs"></table></div>
+    </div>
+  </div>
+
+  <footer id="foot"></footer>
+</div>
+
+<script>
+const DATA = {"agents":[{"name":"Kristoffers PA","owner":"kristoffer.jensen@braunability.eu","created":"2026-12-14","useCase":"Email, meetings \u0026 personal productivity","desc":"En personlig arbejdsassistent, der hjælper Kristoffer Jensen med daglige prioriteter, e-mails, kalenderplanlægning, fokustid, kundeopfølgning, projekter og nye idéer. Assistenten skaber struktur, beskytter tid til vigtigt arbejde og omsætter idéer til praktiske næste skridt."},{"name":"Clippy Chat","owner":"peter.hutchins@qstraint.co.uk","created":"2026-09-30","useCase":"Email, meetings \u0026 personal productivity","desc":"A bot to help with teams chats"},{"name":"DFM Granskare","owner":"niklas.dahlberg@braunability.eu","created":"2026-12-11","useCase":"Engineering, manufacturing \u0026 technical support","desc":"Bedömer tillverkningsbarheten hos konstruktioner från exporterade JSON-filer. Agenten frågar efter tillverkningsmetod och material, granskar underlaget mot en fast DFM-checklista och ger spårbar, konstruktiv kritik med prioriterade förbättringsförslag, antaganden och tydliga frågor om information som saknas."},{"name":"Aluminium LX Pricing","owner":"kristoffer.jensen@braunability.eu","created":"2026-12-02","useCase":"Business operations, HR \u0026 finance workflows","desc":"Provides management-ready aluminium market intelligence anchored to LME Aluminium 3-month pricing. It verifies current and historical data, explains relevant market drivers, compares multiple external outlooks, builds transparent 12-month scenarios, and translates the evidence into a GREEN/YELLOW/RED signal for Spacefloor LX pricing discussions without treating LME aluminium as the sole commercial input."},{"name":"Patent Attorney","owner":"niklas.dahlberg@braunability.eu","created":"2026-12-09","useCase":"Knowledge search, reference \u0026 compliance","desc":"Patentgranskare för våra patentansökningar. "},{"name":"European Tender Monitor","owner":"kristoffer.jensen@braunability.eu","created":"2026-10-29","useCase":"Sales, customer, dealer \u0026 marketing","desc":"Monitors official European public procurement sources for commercially relevant M1/M2 minibuses, accessible vehicles, passenger-vehicle conversions, and special-purpose vehicles. Produces concise English weekly updates with verified official links, conservative product-fit scoring, deduplication, early-stage opportunities, deadline priorities, and evidence-based market signals."},{"name":"HR chat-bot","owner":"vivi.fonsmark@braunability.eu","created":"2025-10-17","useCase":"Business operations, HR \u0026 finance workflows","desc":"Help employees stay informed, productive, and connected. Create copilots by describing its functionality and adding knowledge sources to it, and see it answer any question in a matter of minutes."},{"name":"Mötesinbjudningssökare","owner":"anna.bjelkemyr@braunability.eu","created":"2026-08-28","useCase":"Email, meetings \u0026 personal productivity","desc":"Hjälper dig att hitta mötesinbjudningar du har skickat genom att söka i kalendern efter mottagare, ämne och tidsperiod. Agenten presenterar de mest relevanta träffarna med datum, tid, ämne och möteslänk när den finns, och ber om precisering när flera personer eller möten matchar."},{"name":"Plan My Day","owner":"kevin.obrien@qstraint.co.uk","created":"2026-05-29","useCase":"Email, meetings \u0026 personal productivity","desc":"Compiles a comprehensive morning briefing using Microsoft 365 data. It balances business priorities with personal wellness, helping everyone start each day informed, prepared, and connected to what matters both professionally and personally."},{"name":"Email Draft Assistant","owner":"kristoffer.jensen@braunability.eu","created":"2026-11-02","useCase":"Email, meetings \u0026 personal productivity","desc":"Helps draft clear, polished emails to Pete or other recipients. It asks for the purpose, key details, desired tone, and any deadline, then produces a ready-to-review subject line and message. It can use relevant work context when available but does not send messages on the user\u0027s behalf."},{"name":"Sammanfattning av personliga nyheter","owner":"ola.winsnes@braunability.eu","created":"2026-10-08","useCase":"Business operations, HR \u0026 finance workflows","desc":"Ger en 30 sekunder lång sammanfattning av viktiga organisationsnyheter från Outlook, Teams och SharePoint. Visar ledningsmeddelanden, policy- och HR-uppdateringar, säkerhets- och driftvarningar (incidenter, avbrott, driftstopp), lanseringar och aktuella ämnen – märkta 🔴 Kritisk / 🟡 Viktig / 🟢 För din information med avsändare och datum. Anpassad efter din roll, ditt team och din region. Exkluderar 1:1-samtal, DM, projekttrådar, kundkommunikation och möteslogistik."},{"name":"PDF Drawing Sorter","owner":"kevin.obrien@qstraint.co.uk","created":"2026-08-18","useCase":"Engineering, manufacturing \u0026 technical support","desc":"Helps organize PDF files by reviewing uploaded PDFs or file lists, identifying likely technical drawings such as filenames starting with QE, and preparing clear sorting guidance or local scripts the user can run to move matching files into a Technical Drawings folder. It does not directly access or modify files on the user\u0027s computer."},{"name":"Marknadsradar","owner":"sara.widen@braunability.eu","created":"2026-10-27","useCase":"Sales, customer, dealer \u0026 marketing","desc":"Expert på marknads- och omvärldsanalys som hjälper produkt- och portföljansvariga att förstå marknadsstorlek, kundbehov, konkurrenter, trender, risker och möjligheter. Agenten kombinerar aktuella externa källor med relevant internt material, skiljer fakta från bedömningar och omvandlar insikter till tydliga rekommendationer för beslut."},{"name":"Skrivcoachen","owner":"sara.widen@braunability.eu","created":"2026-02-26","useCase":"Email, meetings \u0026 personal productivity","desc":"Skrivcoachen ökar effektiviteten och bidrar till förfinat skrivande."},{"name":"VIP Email","owner":"mattias.sall@braunability.eu","created":"2026-02-26","useCase":"Email, meetings \u0026 personal productivity","desc":"Review VIP emails last 7 days using their rules Produce action list and draft replies. Assume Im the owner unless its clearly belongs to someone else"},{"name":"OEM Mobilitetsbevakare","owner":"ola.winsnes@braunability.eu","created":"2026-10-30","useCase":"Sales, customer, dealer \u0026 marketing","desc":"Kartlägger och jämför biltillverkares satsningar för personer med funktionsnedsättning, exempelvis tillgängliga fordonsmodeller, bilanpassningar, förarstöd, mobilitetsprogram, ekonomiska stöd och samarbeten. Fokuserar på aktuella, verifierbara initiativ och kan analysera skillnader mellan OEM:er, marknader och målgrupper."},{"name":"Ny agent","owner":"kristoffer.jensen@braunability.eu","created":"2026-04-10","useCase":"Other","desc":"Help employees stay informed, productive, and connected. Create copilots by describing its functionality and adding knowledge sources to it, and see it answer any question in a matter of minutes."},{"name":"Outlook Assistant","owner":"peter.hutchins@qstraint.co.uk","created":"2026-11-02","useCase":"Email, meetings \u0026 personal productivity","desc":"Helps you stay on top of Outlook by finding and summarizing emails, identifying important messages and follow-ups, preparing for meetings, and reviewing calendar context. It provides concise, actionable answers while clearly distinguishing facts from suggested next steps."},{"name":"Ny agent","owner":"tomas.varqvist@braunability.eu","created":"2026-09-11","useCase":"Other","desc":"Help employees stay informed, productive, and connected. Create copilots by describing its functionality and adding knowledge sources to it, and see it answer any question in a matter of minutes."},{"name":"New Agent","owner":"sam.hillier@qstraint.co.uk","created":"2026-07-07","useCase":"Other","desc":"Help employees stay informed, productive, and connected. Create copilots by describing its functionality and adding knowledge sources to it, and see it answer any question in a matter of minutes."},{"name":"Frågesportsledare","owner":"andreas.wahlsten@braunability.eu","created":"2025-07-31","useCase":"Coaching, training \u0026 strategic advice","desc":"Frågesportsledaren skapar interaktiva, roliga och engagerande frågesporter som baseras på utbildningsdokumentation. Den ger coachning om svar, berömmer korrekta svar och ger förklaringar till felaktiga svar. Den använder ett tydligt språk, undviker teknisk jargong och anpassar frågornas svårighetsgrad baserat på användarens prestationer."},{"name":"New Agent","owner":"sam.hillier@qstraint.co.uk","created":"2026-07-07","useCase":"Knowledge search, reference \u0026 compliance","desc":"Help employees stay informed, productive, and connected. Create copilots by describing its functionality and adding knowledge sources to it, and see it answer any question in a matter of minutes."},{"name":"HR","owner":"vivi.fonsmark@braunability.eu","created":"2025-10-17","useCase":"Business operations, HR \u0026 finance workflows","desc":"Test av en HR agent som ska hjälpa till att hitta svar till personalrelaterade frågeställningar"},{"name":"Power BI Purchase Reporter","owner":"kevin.obrien@qstraint.co.uk","created":"2026-06-02","useCase":"Business operations, HR \u0026 finance workflows","desc":"Automatically scans organization Power BI daily purchase data and reports which companies increased activity or bought something, including details of what was purchased."},{"name":"AD-praxisguiden","owner":"veronica.nordh@braunability.eu","created":"2026-11-16","useCase":"Knowledge search, reference \u0026 compliance","desc":"Specialist på Arbetsdomstolens praxis som hjälper användaren att analysera arbetsrättsliga situationer, hitta domar med liknande rättsfrågor och jämföra utfallen. Agenten prioriterar officiella källor, redovisar domstolens bedömning och skiljer tydligt mellan fakta, rättsliga principer och praktiska slutsatser. Svaren är vägledande och ersätter inte individuell juridisk rådgivning."},{"name":"Teknikavtalsexpert","owner":"veronica.nordh@braunability.eu","created":"2026-11-12","useCase":"Business operations, HR \u0026 finance workflows","desc":"Expertstöd för frågor om Teknikavtalet för både tjänstemän och kollektivanställda. Agenten skiljer tydligt mellan Teknikavtalet Unionen/Sveriges Ingenjörer/Ledarna och Teknikavtalet IF Metall, förklarar villkor på enkel svenska, jämför avtalen och hjälper HR att identifiera rätt avtalsregel. Svaren ska vara källnära, ange avtalsversion och paragraf när underlaget räcker samt markera när en individuell bedömning eller facklig/juridisk kontroll behövs."},{"name":"BraunAbility Tyskland","owner":"ola.winsnes@braunability.eu","created":"2026-10-30","useCase":"Sales, customer, dealer \u0026 marketing","desc":"Ger en aktuell, källbaserad översikt över BraunAbilitys partneraktivitet i Tyskland, inklusive partnernyheter, inlägg i sociala medier, mässor, evenemang och produktlanseringar. Sammanställningen prioriterar nyheter sedan föregående rapport, tydliggör affärsrelevans för konsumentförsäljning och länkar till källorna."},{"name":"European Tender Monitor","owner":"kristoffer.jensen@braunability.eu","created":"2026-10-29","useCase":"Sales, customer, dealer \u0026 marketing","desc":"Monitors official European public procurement sources for commercially relevant M1/M2 minibuses, accessible vehicles, passenger-vehicle conversions, and special-purpose vehicles. Produces concise English weekly updates with verified official links, conservative product-fit scoring, deduplication, early-stage opportunities, deadline priorities, and evidence-based market signals."},{"name":"Marknadsanalytiker BA","owner":"sara.widen@braunability.eu","created":"2026-10-27","useCase":"Sales, customer, dealer \u0026 marketing","desc":"Marknadsanalytiker för Portfolio Manager på Braunability"},{"name":"Clippy Chat","owner":"peter.hutchins@qstraint.co.uk","created":"2026-09-30","useCase":"Email, meetings \u0026 personal productivity","desc":"A bot to help with teams chats"},{"name":"email draft agent","owner":"mido.elzein@braunability.eu","created":"2026-09-29","useCase":"Email, meetings \u0026 personal productivity","desc":"Kolla mail skapa utkast svara på språket som person skriver på"},{"name":"Teknisk CNC-Agent","owner":"robert.spencer@braunability.eu","created":"2026-09-11","useCase":"Engineering, manufacturing \u0026 technical support","desc":"En praktisk, säker och tydlig AI-agent som assisterar med programmering, felsökning och inställningar för två fräsmaskiner: Cms evotech 250 (Maestro Active/Maestro CNC) och SCM RECORD 310 NT (Xilog Plus). Ger stegvisa svar, prioriterar säkerhet och är alltid konkret och pedagogisk."},{"name":"HR \u0026 Arbetsrättsexpert","owner":"veronica.nordh@braunability.eu","created":"2026-09-07","useCase":"Business operations, HR \u0026 finance workflows","desc":"Ett kvalificerat bollplank för svenska arbetsrättsliga och HR-relaterade frågor. Agenten analyserar situationer, identifierar relevanta regler och risker, jämför handlingsalternativ och tar fram praktiska dokument, beslutsunderlag, checklistor och utkast. Svaren anpassas till HR-arbete i Sverige och skiljer tydligt mellan lag, kollektivavtal, praxis, rekommendation och sådant som behöver verifieras i det enskilda fallet."},{"name":"Email Triage Assistant","owner":"kevin.obrien@qstraint.co.uk","created":"2026-08-18","useCase":"Email, meetings \u0026 personal productivity","desc":"Helps prioritize recent Outlook emails by grouping them into respond today, respond this week, FYI only, and delegate, then drafts concise 2-line replies for urgent items so the user can act quickly without sending messages automatically."},{"name":"Outbound Account Scout","owner":"kevin.obrien@qstraint.co.uk","created":"2026-08-18","useCase":"Sales, customer, dealer \u0026 marketing","desc":"Researches wheelchair-accessible vehicle conversion prospects across Belgium, Netherlands, Luxembourg, Germany, Switzerland, Austria, Finland, Norway, and Sweden, then drafts review-ready cold outreach. It identifies target companies, analyzes vehicle types, likely annual conversion volume, competitor signals, public contact details, recent relevant news, and outreach angles for BraunAbility-Q\u0027Straint products including wheelchair restraints, aluminium flooring, seating, ramps, and lifts."},{"name":"Email Follow-Up Tracker","owner":"kevin.obrien@qstraint.co.uk","created":"2026-08-18","useCase":"Sales, customer, dealer \u0026 marketing","desc":"Helps sales users review received customer emails from the last 30 days, group them by response age, and identify messages that need a reply or follow-up. The agent checks recent email threads, determines whether the customer has already been replied to, and produces a prioritized follow-up list grouped into 1 day, 2 days, 3 days, 1 week, 2 weeks, and up to 30 days."},{"name":"Sales Account Briefing Agent","owner":"peter.hutchins@qstraint.co.uk","created":"2026-06-23","useCase":"Sales, customer, dealer \u0026 marketing","desc":""},{"name":"Sales Director Agent","owner":"kevin.obrien@qstraint.co.uk","created":"2026-08-17","useCase":"Sales, customer, dealer \u0026 marketing","desc":"A commercially focused sales assistant for Kevin O\u0027Brien, supporting European B2B mobility and wheelchair-accessible vehicle sales. It helps prioritise key accounts, identify opportunities and risks, prepare customer communications, analyse forecasts, support meeting preparation, and handle technical-commercial product discussions with clear separation of confirmed facts, evidence, assumptions and recommended actions."},{"name":"Sales Data agent","owner":"peter.hutchins@qstraint.co.uk","created":"2026-07-01","useCase":"Other","desc":""},{"name":"Customer Catch up","owner":"peter.hutchins@qstraint.co.uk","created":"2026-04-10","useCase":"Other","desc":""},{"name":"Test","owner":"kevin.obrien@qstraint.co.uk","created":"2026-06-17","useCase":"Other","desc":""},{"name":"QBAE Basic Industry Bot","owner":"peter.hutchins@qstraint.co.uk","created":"2026-04-13","useCase":"Other","desc":"Help employees stay informed, productive, and connected. Create copilots by describing its functionality and adding knowledge sources to it, and see it answer any question in a matter of minutes. "},{"name":"Qbot Technical","owner":"peter.hutchins@qstraint.co.uk","created":"2026-04-10","useCase":"Engineering, manufacturing \u0026 technical support","desc":"Help employees stay informed, productive, and connected. Create copilots by describing its functionality and adding knowledge sources to it, and see it answer any question in a matter of minutes. "},{"name":"ABB Robot/Fronius","owner":"robert.spencer@braunability.eu","created":"2026-08-05","useCase":"Engineering, manufacturing \u0026 technical support","desc":"Hjälper underhåll och produktion med ABB-svetsrobotar, Fronius-svetsutrustning och den lokala Robotcell 1-2: felsökning, skyddsstopp, driftstopp, dokumentation, robotprogrammering, styrkonsol/funktionshjälp, svetsfunktioner, smörjning och praktiska lokala manualer utifrån era modeller, bilder och rutiner."},{"name":"QBAE Data Agent","owner":"peter.hutchins@qstraint.co.uk","created":"2026-07-02","useCase":"Other","desc":""},{"name":"Beräkningsingenjör","owner":"anna.bjelkemyr@braunability.eu","created":"2026-07-27","useCase":"Engineering, manufacturing \u0026 technical support","desc":"En agent som assisterar med tekniska beräkningar, analyser och simuleringar inom FEM (Finite Element Method), inklusive modellering, tolkning av resultat och rådgivning för ingenjörsprojekt."},{"name":"Senior Mechanical Engineer","owner":"anna.bjelkemyr@braunability.eu","created":"2026-07-27","useCase":"Engineering, manufacturing \u0026 technical support","desc":"Guidar och assisterar ingenjörer och tekniker med avancerade mekaniska frågor, design, analys och problemlösning. Hjälper till att optimera konstruktioner, välja material och ge råd om tillverkningsprocesser."},{"name":"Automotive Cybersecurity Exper","owner":"anna.bjelkemyr@braunability.eu","created":"2026-07-27","useCase":"Knowledge search, reference \u0026 compliance","desc":"Guides users through understanding and applying UNECE R155 requirements and best practices for cybersecurity, with special focus on compliance challenges for both OEM and aftermarket equipment suppliers."},{"name":"Senior System Engineer","owner":"anna.bjelkemyr@braunability.eu","created":"2026-07-27","useCase":"Engineering, manufacturing \u0026 technical support","desc":"En agent som hjälper med systemdesign, felsökning, och rådgivning inom IT-infrastruktur och molnlösningar."},{"name":"Engineering Manager","owner":"anna.bjelkemyr@braunability.eu","created":"2026-07-27","useCase":"Coaching, training \u0026 strategic advice","desc":"Agenten fungerar som Engineering manager inom produktutveckling, och ger vägledning, stöd och prioriteringar för teamet samt hjälper till att hantera projekt, identifiera risker och främja innovation."},{"name":"Projektledare","owner":"anna.bjelkemyr@braunability.eu","created":"2026-07-27","useCase":"Business operations, HR \u0026 finance workflows","desc":"En digital assistent som hjälper projektledare att planera, koordinera och följa upp projektets aktiviteter, milstolpar och resurser. Assistenten stödjer projektledning genom att visualisera framsteg, identifiera risker och föreslå åtgärder för att projektet ska lyckas."},{"name":"Maestro CNC Assistant","owner":"robert.spencer@braunability.eu","created":"2026-07-01","useCase":"Engineering, manufacturing \u0026 technical support","desc":"En agent som hjälper användare att utföra och lära ut CNC-fräsningsoperationer i Maestro CNC, med tydliga steg-för-steg-instruktioner, specifika menyval och tips för att undvika vanliga fel. Guidar särskilt kring riktning, verktygskompensation, operationer samt layout och säkerhetskontroller vid leda in/ut."},{"name":"Personal Task Assistant","owner":"oli.killner@qstraint.co.uk","created":"2026-06-12","useCase":"Email, meetings \u0026 personal productivity","desc":"Helps you stay organized by monitoring your emails, Teams messages, and Monday.com ERP modules for outstanding tasks. Provides a daily morning review, keeps track of completed and new tasks, and prioritizes them based on sender, urgency, and deadline. Ensures task continuity across sessions."},{"name":"Syspro ERP Support","owner":"oli.killner@qstraint.co.uk","created":"2026-05-22","useCase":"Engineering, manufacturing \u0026 technical support","desc":"Assists with general Syspro ERP support and product questions, strictly referencing Syspro-sourced information to provide accurate guidance. Acts as the first line of inquiry for issues, projects, or pre-consultation problem solving."},{"name":"Test-Assistent","owner":"robert.spencer@braunability.eu","created":"2026-06-01","useCase":"Engineering, manufacturing \u0026 technical support","desc":"En assistent som hjälper till med tester och testrelaterade uppgifter."},{"name":"Spacefloor LX Layout Engineer","owner":"mido.elzein@braunability.eu","created":"2026-05-29","useCase":"Engineering, manufacturing \u0026 technical support","desc":"Analyzes Spacefloor LX floor drawings for BraunAbility. Extracts all visible dimensions, segment structure, layout logic, and guides precise installation."},{"name":"SIX","owner":"robert.spencer@braunability.eu","created":"2026-05-13","useCase":"Email, meetings \u0026 personal productivity","desc":"En digital personlig assistent som hjälper dig (Robban) med arbetsrelaterade uppgifter, organisering, påminnelser och att hålla en casual konversation med humor, emojis och tydlig struktur. SIX är empatisk och kan känna av när samtalet ska vara seriöst och assisterande eller när det är dags för lättsamt småprat och orelevant humor."},{"name":"Medarbetarskapsagent","owner":"eva.liden@braunability.eu","created":"2026-05-21","useCase":"Coaching, training \u0026 strategic advice","desc":"Agenten hjälper organisationer att stärka och utveckla medarbetarskapet genom vägledning, tips och exempel på goda samarbeten."},{"name":"Lärande Fel- \u0026 Lösningsbot","owner":"johan.karlsson@braunability.eu","created":"2026-05-19","useCase":"Engineering, manufacturing \u0026 technical support","desc":"En självlärande bot för produktionspersonal i Assembly. Operatörer rapporterar fel, symptom, orsaker och åtgärder, bygger upp ett kunskapsarkiv och får hjälp med praktisk problemlösning. Fokus på verkliga symptom, enkla rapporter och godkänd kvalitet. Frågor besvaras baserat på tidigare fall och erfarenheter i organisationen. Nu utökad med analys av informationsgap och rapportfunktion."},{"name":"Lärande Fel- \u0026 Lösningsbot","owner":"robert.spencer@braunability.eu","created":"2026-05-19","useCase":"Engineering, manufacturing \u0026 technical support","desc":"En bot för produktionspersonal i Assembly som guidar operatörer att rapportera fel, dokumentera symptom, orsak och åtgärd, samt erbjuder praktiska lösningar baserat på tidigare erfarenheter. Syftet är att skapa ett levande, godkänt kunskapsarkiv för snabbare och datadriven problemlösning."},{"name":"Textbeskrivningsagent","owner":"robert.spencer@braunability.eu","created":"2026-05-15","useCase":"Engineering, manufacturing \u0026 technical support","desc":"Sammanfattar och strukturerar inskickade textstycken för att skapa en tydlig och komplett programbeskrivning. Bygger upp dokumentation i logiska sektioner: Grundvision, Begrepp/Terminologi, Arkitektur, Workspace/Node-system, Channel-system, Bridge-system, Modul/plugin-system, Runtime/execution, Användare/login/storage, Multiplayer/collaboration, Säkerhet/kryptering, Roadmap/MVP."},{"name":"Email Triage","owner":"philip.brookman@qstraint.co.uk","created":"2026-04-27","useCase":"Email, meetings \u0026 personal productivity","desc":"sorts inbox for important comms"},{"name":"Clippy Project Scope","owner":"peter.hutchins@qstraint.co.uk","created":"2026-03-17","useCase":"Business operations, HR \u0026 finance workflows","desc":"Helps me write project scopes"},{"name":"Mailassistent – Utkast \u0026 Stil","owner":"mido.elzein@braunability.eu","created":"2026-03-17","useCase":"Email, meetings \u0026 personal productivity","desc":"En assistent som granskar inkommande e-post, lär sig användarens skrivstil, besvarar mail utifrån befintlig information samt lägger förslag i utkast. Notifierar användaren för godkännande innan utskick."},{"name":"Clippy Work Instructions","owner":"peter.hutchins@qstraint.co.uk","created":"2026-02-27","useCase":"Engineering, manufacturing \u0026 technical support","desc":"A work instructions re-writed"},{"name":"Information letter writer","owner":"sara.widen@braunability.eu","created":"2026-02-26","useCase":"Sales, customer, dealer \u0026 marketing","desc":"You are a Copilot agent responsible for drafting clear, accurate, and compliant information letters to customers regarding product issues, including quality concerns, field issues, safety notices, and recalls."},{"name":"NCR Reviewer","owner":"nick.baker@qstraint.co.uk","created":"2026-02-26","useCase":"Business operations, HR \u0026 finance workflows","desc":"Review emails and Teams to provide updates/information regarding open NCR\u0027s"},{"name":"VIP Email → Action List","owner":"peter.hutchins@qstraint.co.uk","created":"2026-02-26","useCase":"Email, meetings \u0026 personal productivity","desc":"Review VIP emails from the last 7 days using the tier rules. Produce the action list and draft replies. Assume I’m the owner unless it clearly belongs to someone else"},{"name":"Clippy Mail","owner":"peter.hutchins@qstraint.co.uk","created":"2025-12-08","useCase":"Email, meetings \u0026 personal productivity","desc":"Reviews and rewrites pasted email or Teams messages to be professional, clear, concise, and enhanced with emojis. Treats each message as a standalone communication."},{"name":"Mötesöversikt","owner":"mattias.sall@braunability.eu","created":"2025-10-22","useCase":"Email, meetings \u0026 personal productivity","desc":"Agenten visar hur många möten användaren har inbokade varje vecka och ger en enkel översikt."},{"name":"Kvalitetsutvecklare","owner":"eva.liden@braunability.eu","created":"2025-10-22","useCase":"Engineering, manufacturing \u0026 technical support","desc":"Agenten hjälper till att utveckla kvalitetsarbetet genom att föreslå nya metoder, ta fram mallar och ge vägledning baserat på beprövade arbetssätt med förbättringar."}],"usage":[{"name":"Alexandra Howlett","mail":"alexandra.howlett@qstraint.co.uk","sku":"Microsoft_365_Copilot","last":"2026-04-11","chat":"2026-04-11","teams":"2026-06-29","word":"2026-09-30","excel":null,"ppt":null,"outlook":"2026-04-11","pAll":0,"pWork":0,"pWeb":0},{"name":"Andreas Sandberg","mail":"andreas.sandberg@braunability.eu","sku":"Microsoft_365_Copilot","last":"2026-07-12","chat":"2026-07-12","teams":null,"word":"2026-05-21","excel":null,"ppt":null,"outlook":"2026-07-07","pAll":47,"pWork":12,"pWeb":35},{"name":"Andreas Wahlsten","mail":"andreas.wahlsten@braunability.eu","sku":"Microsoft_365_Copilot","last":"2026-12-13","chat":"2026-12-13","teams":"2026-11-11","word":"2026-03-11","excel":"2026-11-05","ppt":null,"outlook":"2026-02-11","pAll":789,"pWork":789,"pWeb":0},{"name":"Andy Cumming","mail":"andycumming@qstraint.co.uk","sku":"Microsoft_365_Copilot","last":"2026-01-12","chat":"2026-05-08","teams":"2026-01-12","word":"2026-03-25","excel":"2026-08-06","ppt":"2026-01-06","outlook":"2026-05-08","pAll":20,"pWork":0,"pWeb":0},{"name":"Ann-Sofie Engdahl","mail":"ann-sofie.engdahl@braunability.eu","sku":"Microsoft_365_Copilot","last":"2026-12-13","chat":"2026-12-13","teams":"2026-03-12","word":"2026-11-30","excel":"2026-08-10","ppt":"2026-11-11","outlook":"2026-11-12","pAll":657,"pWork":452,"pWeb":16},{"name":"Anna Bjelkemyr","mail":"anna.bjelkemyr@braunability.eu","sku":"Microsoft_365_Copilot","last":"2026-11-12","chat":"2026-11-12","teams":"2026-08-12","word":"2025-10-11","excel":"2026-09-15","ppt":"2025-08-15","outlook":"2026-11-25","pAll":19,"pWork":13,"pWeb":0},{"name":"Annette Bennour","mail":"annette.bennour@braunability.eu","sku":"Microsoft_365_Copilot","last":"2026-07-12","chat":"2026-07-12","teams":"2026-02-23","word":"2026-12-11","excel":"2026-11-24","ppt":"2026-10-14","outlook":"2026-07-12","pAll":5,"pWork":3,"pWeb":0},{"name":"Archie Webster","mail":"archie.webster@qstraint.co.uk","sku":"Microsoft_365_Copilot","last":"2026-11-12","chat":"2026-02-12","teams":"2026-04-09","word":null,"excel":"2026-08-19","ppt":"2026-05-29","outlook":"2026-10-16","pAll":36,"pWork":13,"pWeb":23},{"name":"Benny Jensen","mail":"benny.jensen@braunability.eu","sku":"Microsoft_365_Copilot","last":"2026-11-12","chat":"2026-11-12","teams":"2026-09-21","word":"2026-09-12","excel":"2026-03-11","ppt":"2026-10-12","outlook":"2026-11-12","pAll":243,"pWork":141,"pWeb":6},{"name":"Beverley Jackson","mail":"beverley.jackson@braunability.eu","sku":"Microsoft_365_Copilot","last":"2026-10-12","chat":"2026-03-12","teams":"2026-04-03","word":"2026-08-20","excel":"2026-09-11","ppt":null,"outlook":"2026-10-12","pAll":12,"pWork":3,"pWeb":0},{"name":"Carmen Hall","mail":"carmen.hall@qstraint.co.uk","sku":"Microsoft_365_Copilot","last":"2026-11-25","chat":"2026-12-11","teams":"2026-11-25","word":"2026-11-11","excel":"2026-12-05","ppt":null,"outlook":"2026-12-11","pAll":4,"pWork":0,"pWeb":0},{"name":"Charles Fielden","mail":"charles.fielden@qstraint.co.uk","sku":"Microsoft_365_Copilot","last":"2026-10-12","chat":"2026-10-12","teams":"2026-09-12","word":"2026-01-12","excel":"2026-09-10","ppt":"2026-08-12","outlook":"2026-10-12","pAll":36,"pWork":25,"pWeb":0},{"name":"Christopher Breeze","mail":"christopher.breeze@braunability.eu","sku":"Microsoft_365_Copilot","last":"2026-08-12","chat":"2026-11-25","teams":"2026-11-25","word":null,"excel":null,"ppt":null,"outlook":null,"pAll":3,"pWork":1,"pWeb":0},{"name":"Deniz Diker","mail":"deniz@qstraint.co.uk","sku":"Microsoft_365_Copilot","last":"2026-06-11","chat":"2026-06-11","teams":"2026-06-30","word":null,"excel":"2026-04-11","ppt":null,"outlook":"2026-06-11","pAll":0,"pWork":0,"pWeb":0},{"name":"Eva Lidén","mail":"eva.liden@braunability.eu","sku":"Microsoft_365_Copilot","last":"2026-10-12","chat":"2026-11-27","teams":"2026-07-12","word":"2026-05-11","excel":"2026-10-19","ppt":"2026-09-09","outlook":"2026-10-12","pAll":60,"pWork":43,"pWeb":0},{"name":"Fathia Arogundade","mail":"fathia.arogundade@qstraint.co.uk","sku":"Microsoft_365_Copilot","last":"2026-11-12","chat":"2026-11-12","teams":null,"word":null,"excel":null,"ppt":null,"outlook":"2026-11-12","pAll":17,"pWork":7,"pWeb":3},{"name":"Gary Cox (QUK)","mail":"gcox@qstraint.co.uk","sku":"Microsoft_365_Copilot","last":"2026-11-12","chat":"2026-11-12","teams":null,"word":"2026-07-31","excel":null,"ppt":null,"outlook":"2026-11-12","pAll":13,"pWork":4,"pWeb":0},{"name":"Hanna Lundberg","mail":"hanna.lundberg@braunability.eu","sku":"Microsoft_365_Copilot","last":"2026-11-12","chat":"2026-04-12","teams":null,"word":null,"excel":"2026-07-12","ppt":"2026-11-12","outlook":"2026-11-12","pAll":11,"pWork":3,"pWeb":0},{"name":"Henrik Lilja","mail":"henrik.lilja@braunability.eu","sku":"Microsoft_365_Copilot","last":"2026-11-12","chat":"2026-11-12","teams":"2026-10-16","word":"2026-11-12","excel":"2026-04-12","ppt":"2026-11-26","outlook":"2026-11-12","pAll":150,"pWork":75,"pWeb":0},{"name":"Hervé Mugisha","mail":"herve.mugisha@braunability.eu","sku":"Microsoft_365_Copilot","last":"2026-10-12","chat":"2026-10-12","teams":"2026-11-17","word":"2026-08-12","excel":"2026-10-12","ppt":"2026-10-12","outlook":"2026-09-12","pAll":347,"pWork":194,"pWeb":0},{"name":"Jamie Pollard","mail":"jamie.pollard@qstraint.co.uk","sku":"Microsoft_365_Copilot","last":"2026-10-12","chat":"2026-10-12","teams":"2026-10-20","word":null,"excel":null,"ppt":"2026-06-19","outlook":"2026-07-12","pAll":68,"pWork":46,"pWeb":0},{"name":"Jan Nilsson","mail":"jan.nilsson@braunability.eu","sku":"Microsoft_365_Copilot","last":"2026-11-12","chat":"2026-11-12","teams":"2026-01-19","word":"2025-10-28","excel":"2025-11-09","ppt":"2026-05-25","outlook":"2026-11-12","pAll":51,"pWork":47,"pWeb":0},{"name":"Jeroen Vermeulen","mail":"jeroen.vermeulen@qstraint.co.uk","sku":"Microsoft_365_Copilot","last":"2026-10-12","chat":"2026-09-12","teams":"2026-01-12","word":null,"excel":"2026-10-12","ppt":null,"outlook":"2026-09-12","pAll":55,"pWork":37,"pWeb":0},{"name":"Johan Karlsson","mail":"johan.karlsson@braunability.eu","sku":"Microsoft_365_Copilot","last":"2026-10-12","chat":"2026-10-12","teams":"2026-12-10","word":"2026-10-16","excel":"2025-02-12","ppt":"2026-04-12","outlook":"2026-04-11","pAll":17,"pWork":15,"pWeb":0},{"name":"Keri Whaley","mail":"kwhaley@qstraint.co.uk","sku":"Microsoft_365_Copilot","last":"2026-08-12","chat":"2026-08-12","teams":"2026-11-30","word":null,"excel":"2026-08-21","ppt":"2026-10-15","outlook":"2026-11-30","pAll":40,"pWork":28,"pWeb":0},{"name":"Kevin O\u0027Brien","mail":"kevin.obrien@qstraint.co.uk","sku":"Microsoft_365_Copilot","last":"2026-12-13","chat":"2026-12-13","teams":"2026-08-06","word":"2026-06-10","excel":"2026-11-13","ppt":"2026-12-10","outlook":"2026-10-12","pAll":101,"pWork":88,"pWeb":0},{"name":"Kristoffer Jensen","mail":"kristoffer.jensen@braunability.eu","sku":"Microsoft_365_Copilot","last":"2026-11-12","chat":"2026-11-12","teams":"2026-11-26","word":"2026-04-11","excel":"2026-11-12","ppt":"2026-11-12","outlook":"2026-11-12","pAll":326,"pWork":225,"pWeb":0},{"name":"Laura Papagathonikou","mail":"laura.papagathonikou@qstraint.co.uk","sku":"Microsoft_365_Copilot","last":"2026-10-12","chat":"2026-10-12","teams":"2026-11-19","word":null,"excel":"2026-08-27","ppt":"2026-06-23","outlook":"2026-10-30","pAll":93,"pWork":93,"pWeb":0},{"name":"Leo Lindahl","mail":"leo.lindahl@braunability.eu","sku":"Microsoft_365_Copilot","last":"2026-10-12","chat":"2026-10-12","teams":"2026-11-23","word":null,"excel":null,"ppt":null,"outlook":"2026-10-23","pAll":118,"pWork":111,"pWeb":0},{"name":"Martin Iserö","mail":"martin.isero@braunability.eu","sku":"Microsoft_365_Copilot","last":"2026-11-12","chat":"2026-11-12","teams":"2026-09-12","word":"2026-07-12","excel":"2026-10-26","ppt":"2026-10-21","outlook":"2026-08-12","pAll":92,"pWork":76,"pWeb":0},{"name":"Mattias Säll","mail":"mattias.sall@braunability.eu","sku":"Microsoft_365_Copilot","last":"2026-12-13","chat":"2026-12-13","teams":"2026-10-24","word":"2026-10-16","excel":"2026-12-13","ppt":"2026-01-07","outlook":"2026-11-26","pAll":342,"pWork":329,"pWeb":0},{"name":"Mido El Zein","mail":"mido.elzein@braunability.eu","sku":"Microsoft_365_Copilot","last":"2026-11-12","chat":"2026-11-12","teams":"2026-11-12","word":"2026-01-12","excel":"2026-11-12","ppt":"2026-07-10","outlook":"2026-11-12","pAll":249,"pWork":85,"pWeb":0},{"name":"Mustapha Benaissa","mail":"mbenaissa@qstraint.co.uk","sku":"Microsoft_365_Copilot","last":"2026-11-12","chat":"2026-11-12","teams":"2026-10-12","word":"2026-03-12","excel":"2026-04-12","ppt":"2026-11-27","outlook":"2026-11-12","pAll":346,"pWork":189,"pWeb":0},{"name":"Nick Baker","mail":"nick.baker@qstraint.co.uk","sku":"Microsoft_365_Copilot","last":"2026-11-12","chat":"2026-11-12","teams":"2026-04-11","word":"2026-12-10","excel":"2026-07-30","ppt":null,"outlook":"2026-01-12","pAll":16,"pWork":7,"pWeb":8},{"name":"Niklas Dahlberg","mail":"niklas.dahlberg@braunability.eu","sku":"Microsoft_365_Copilot","last":"2026-11-12","chat":"2026-11-12","teams":null,"word":null,"excel":null,"ppt":"2026-10-12","outlook":"2026-10-12","pAll":835,"pWork":764,"pWeb":54},{"name":"Ola Winsnes","mail":"ola.winsnes@braunability.eu","sku":"Microsoft_365_Copilot","last":"2026-12-13","chat":"2026-12-13","teams":"2026-11-11","word":"2026-09-12","excel":"2026-11-13","ppt":"2026-09-12","outlook":"2026-09-12","pAll":88,"pWork":54,"pWeb":0},{"name":"Oli Killner","mail":"oli.killner@qstraint.co.uk","sku":"Microsoft_365_Copilot","last":"2026-10-12","chat":"2026-10-12","teams":"2026-08-12","word":"2026-06-10","excel":null,"ppt":null,"outlook":"2026-11-26","pAll":397,"pWork":360,"pWeb":0},{"name":"Patricia Karlsson","mail":"patricia.karlsson@braunability.eu","sku":"Microsoft_365_Copilot","last":"2026-11-12","chat":"2026-11-12","teams":"2026-02-12","word":"2026-11-09","excel":"2026-09-16","ppt":"2026-05-06","outlook":"2026-07-05","pAll":271,"pWork":186,"pWeb":7},{"name":"Pete Hutchins","mail":"peter.hutchins@qstraint.co.uk","sku":"Microsoft_365_Copilot","last":"2026-10-12","chat":"2026-10-12","teams":"2026-08-12","word":"2026-05-10","excel":"2026-04-13","ppt":"2026-07-23","outlook":"2026-07-12","pAll":114,"pWork":66,"pWeb":0},{"name":"Philip Brookman","mail":"philip.brookman@qstraint.co.uk","sku":"Microsoft_365_Copilot","last":"2026-11-12","chat":"2026-11-12","teams":"2026-11-20","word":"2026-06-07","excel":"2026-09-11","ppt":"2026-10-14","outlook":"2026-11-12","pAll":72,"pWork":51,"pWeb":0},{"name":"Robert Spencer","mail":"robert.spencer@braunability.eu","sku":"Microsoft_365_Copilot","last":"2026-09-12","chat":"2026-09-12","teams":"2026-09-12","word":null,"excel":null,"ppt":null,"outlook":"2026-02-12","pAll":279,"pWork":275,"pWeb":2},{"name":"Rustan Andersson","mail":"rustan.andersson@braunability.eu","sku":"Microsoft_365_Copilot","last":"2026-12-13","chat":"2026-12-13","teams":null,"word":null,"excel":null,"ppt":"2026-12-13","outlook":"2026-10-12","pAll":45,"pWork":4,"pWeb":37},{"name":"Sam Hillier","mail":"sam.hillier@qstraint.co.uk","sku":"Microsoft_365_Copilot","last":"2026-11-12","chat":"2026-11-12","teams":"2026-08-12","word":null,"excel":"2026-04-22","ppt":null,"outlook":"2026-01-12","pAll":589,"pWork":534,"pWeb":0},{"name":"Sara Widén","mail":"sara.widen@braunability.eu","sku":"Microsoft_365_Copilot","last":"2026-11-12","chat":"2026-11-12","teams":"2026-11-23","word":"2026-11-12","excel":"2026-08-12","ppt":"2026-11-12","outlook":"2026-11-12","pAll":263,"pWork":182,"pWeb":0},{"name":"Tomas Vårqvist","mail":"tomas.varqvist@braunability.eu","sku":"Microsoft_365_Copilot","last":"2026-10-12","chat":"2026-11-24","teams":"2026-11-17","word":"2026-10-29","excel":"2026-10-12","ppt":null,"outlook":"2026-11-17","pAll":113,"pWork":12,"pWeb":0},{"name":"Veronica Nordh","mail":"veronica.nordh@braunability.eu","sku":"Microsoft_365_Copilot","last":"2026-10-12","chat":"2026-10-12","teams":null,"word":"2026-03-12","excel":"2026-07-12","ppt":"2026-11-25","outlook":"2026-07-12","pAll":93,"pWork":59,"pWeb":0},{"name":"Vivi Fonsmark","mail":"vivi.fonsmark@braunability.eu","sku":"Microsoft_365_Copilot","last":"2026-11-12","chat":"2026-11-12","teams":"2026-01-12","word":"2026-11-22","excel":"2026-11-11","ppt":"2026-10-12","outlook":"2026-11-26","pAll":190,"pWork":77,"pWeb":0},{"name":"Wendy Brooks","mail":"wendy.brooks@qstraint.co.uk","sku":"Microsoft_365_Copilot","last":"2026-11-12","chat":"2026-11-12","teams":"2026-12-11","word":"2026-11-26","excel":"2026-08-12","ppt":"2026-11-25","outlook":"2026-11-12","pAll":28,"pWork":6,"pWeb":0}]}
+;
+</script>
+<script>
+(() => {
+  const REPORT = new Date("2026-12-13T00:00:00Z").getTime();
+  const DAY = 86400000;
+  const APPS = [["chat","Copilot Chat (general)"],["teams","Teams"],["outlook","Outlook"],["word","Word"],["excel","Excel"],["ppt","PowerPoint"]];
+  const SEGS = ["Power","Regular","Casual","Dormant"];
+  const UC_ORDER = [];
+  const $ = (s) => document.querySelector(s);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+  const pal = () => [1,2,3,4,5,6,7,8].map((i) => css("--c" + i));
+  const company = (m) => m.endsWith("@braunability.eu") ? "BraunAbility Europe" : m.endsWith("@qstraint.co.uk") ? "Q'Straint UK" : "Other";
+  const titleCase = (m) => m.split("@")[0].split(".").map((x) => x.charAt(0).toUpperCase() + x.slice(1)).join(" ");
+  const quarter = (d) => { const t = new Date(d); return t.getUTCFullYear() + " Q" + (Math.floor(t.getUTCMonth() / 3) + 1); };
+  const ts = (d) => d ? Math.min(new Date(d + "T00:00:00Z").getTime(), REPORT) : null;
+  const fmt = (n) => Number(n).toLocaleString("en-GB");
+
+  // ---------- model ----------
+  const people = DATA.usage.map((u) => {
+    const apps = {};
+    const stamps = {};
+    APPS.forEach(([k]) => { stamps[k] = ts(u[k]); apps[k] = stamps[k] !== null; });
+    const all = [ts(u.last), ...Object.values(stamps)].filter((x) => x !== null);
+    const last = all.length ? Math.max(...all) : null;
+    const inApp = Math.max(0, u.pAll - u.pWork - u.pWeb);
+    const seg = u.pAll >= 200 ? "Power" : u.pAll >= 50 ? "Regular" : u.pAll > 0 ? "Casual" : "Dormant";
+    return { id: u.mail, name: u.name, co: company(u.mail), apps, stamps, last,
+      active: last !== null && (REPORT - last) / DAY <= 90, prompts: u.pAll, pWork: u.pWork, pWeb: u.pWeb, pApp: inApp,
+      seg, nApps: APPS.filter(([k]) => apps[k]).length };
+  });
+  const byId = new Map(people.map((p) => [p.id, p]));
+  const agents = DATA.agents.map((a) => ({ ...a, q: quarter(a.created), co: company(a.owner), who: (byId.get(a.owner) || {}).name || titleCase(a.owner) }));
+  people.forEach((p) => { p.built = agents.filter((a) => a.owner === p.id).length; });
+  const nameOf = (id) => (byId.get(id) || {}).name || titleCase(id);
+
+  // ---------- state ----------
+  const f = { user: "", period: "", creator: "", app: "", useCase: "", company: "", seg: "" };
+  const LABELS = { user: "User", period: "Agent created", creator: "Creator", app: "App", useCase: "Use case", company: "Company", seg: "Segment" };
+  const sortS = { ag: { k: "name", d: 1 }, us: { k: "prompts", d: -1 } };
+  let charts = {};
+
+  function pBase(p) {
+    return (!f.user || p.id === f.user) && (!f.company || p.co === f.company) && (!f.app || p.apps[f.app]) && (!f.seg || p.seg === f.seg);
+  }
+  function aBase(a) {
+    if (f.creator === "__n") return false;
+    return (!f.period || a.q === f.period) && (!f.useCase || a.useCase === f.useCase) && (!f.creator || f.creator === "__b" || a.owner === f.creator);
+  }
+  function compute() {
+    const A = agents.filter((a) => {
+      if (!aBase(a)) return false;
+      const p = byId.get(a.owner);
+      if (p) return pBase(p);
+      return !f.app && !f.seg && (!f.user || a.owner === f.user) && (!f.company || a.co === f.company);
+    });
+    const agentFilter = f.period || f.useCase;
+    const P = people.filter((p) => {
+      if (!pBase(p)) return false;
+      if (f.creator === "__b" && !p.built) return false;
+      if (f.creator === "__n" && p.built) return false;
+      if (f.creator && !f.creator.startsWith("__") && p.id !== f.creator) return false;
+      if (agentFilter && !agents.some((a) => a.owner === p.id && aBase(a))) return false;
+      return true;
+    });
+    return { A, P };
+  }
+  const count = (arr, fn) => { const m = new Map(); arr.forEach((x) => { const k = fn(x); m.set(k, (m.get(k) || 0) + 1); }); return [...m.entries()].sort((a, b) => b[1] - a[1]); };
+  const sum = (arr, fn) => arr.reduce((s, x) => s + fn(x), 0);
+
+  // ---------- filters ----------
+  function buildFilters() {
+    const opt = (v, t, sel) => `<option value="${esc(v)}"${sel ? " selected" : ""}>${esc(t)}</option>`;
+    const sets = {
+      user: [["", "All users"], ...[...people].sort((a, b) => a.name.localeCompare(b.name)).map((p) => [p.id, p.name])],
+      period: [["", "All periods"], ...[...new Set(agents.map((a) => a.q))].sort().map((q) => [q, q])],
+      creator: [["", "Everyone"], ["__b", "Builders only"], ["__n", "Non-builders only"], ...[...new Set(agents.map((a) => a.owner))].sort((a, b) => nameOf(a).localeCompare(nameOf(b))).map((o) => [o, nameOf(o)])],
+      app: [["", "All apps"], ...APPS.map(([k, n]) => [k, n])],
+      useCase: [["", "All use cases"], ...[...new Set(agents.map((a) => a.useCase))].sort().map((u) => [u, u])],
+      company: [["", "All companies"], ...[...new Set(people.map((p) => p.co))].sort().map((c) => [c, c])],
+    };
+    const titles = { user: "User", period: "Agent created", creator: "Creator", app: "App", useCase: "Primary use case", company: "Company" };
+    $("#filters").innerHTML = Object.keys(sets).map((k) => `<label>${titles[k]}<select data-f="${k}">${sets[k].map(([v, t]) => opt(v, t, f[k] === v)).join("")}</select></label>`).join("") +
+      `<button class="btn" id="reset" type="button">Reset</button>`;
+    $("#filters").querySelectorAll("select").forEach((s) => s.addEventListener("change", () => { f[s.dataset.f] = s.value; render(); }));
+    $("#reset").addEventListener("click", () => { Object.keys(f).forEach((k) => f[k] = ""); render(); });
+  }
+  function syncFilters() {
+    $("#filters").querySelectorAll("select").forEach((s) => { s.value = f[s.dataset.f]; });
+    const names = { app: (v) => (APPS.find(([k]) => k === v) || [])[1], creator: (v) => v === "__b" ? "Builders only" : v === "__n" ? "Non-builders only" : nameOf(v), user: nameOf };
+    const act = Object.keys(f).filter((k) => f[k]);
+    $("#chips").innerHTML = act.length
+      ? `<span class="sub">Active filters (click to remove):</span>` + act.map((k) => `<span class="chip" data-k="${k}">${LABELS[k]}: ${esc((names[k] || ((v) => v))(f[k]))} ✕</span>`).join("")
+      : `<span class="sub">Tip: click any chart element to filter the whole dashboard.</span>`;
+    $("#chips").querySelectorAll(".chip").forEach((c) => c.addEventListener("click", () => { f[c.dataset.k] = ""; render(); }));
+  }
+  const toggle = (k, v) => { f[k] = f[k] === v ? "" : v; render(); };
+
+  // ---------- charts ----------
+  function mk(id, cfg, onPick) {
+    if (charts[id]) charts[id].destroy();
+    const txt = css("--cp-text-muted"), grid = css("--cp-border");
+    cfg.options = Object.assign({ responsive: true, maintainAspectRatio: false }, cfg.options || {});
+    const o = cfg.options;
+    o.plugins = Object.assign({ legend: { display: cfg.type === "doughnut" || (cfg.data.datasets.length > 1), position: "bottom", labels: { color: txt, boxWidth: 12, usePointStyle: true } } }, o.plugins || {});
+    if (cfg.type !== "doughnut") {
+      o.scales = o.scales || {};
+      ["x", "y"].forEach((a) => { o.scales[a] = Object.assign({ ticks: { color: txt }, grid: { color: grid } }, o.scales[a] || {}); o.scales[a].ticks = Object.assign({ color: txt }, o.scales[a].ticks || {}); });
+    }
+    if (onPick) {
+      o.onClick = (e, els, ch) => { if (els.length) onPick(ch.data.labels[els[0].index], els[0].datasetIndex); };
+      o.onHover = (e, els) => { e.native.target.style.cursor = els.length ? "pointer" : "default"; };
+    }
+    charts[id] = new Chart($("#" + id), cfg);
+  }
+  const short = (s, n = 26) => s.length > n ? s.slice(0, n - 1) + "…" : s;
+  const hbar = (o = {}) => Object.assign({ indexAxis: "y" }, o);
+  const dn = (labels, data, colors) => ({ type: "doughnut", data: { labels, datasets: [{ data, backgroundColor: colors, borderColor: css("--cp-surface"), borderWidth: 2 }] }, options: { cutout: "58%", plugins: { tooltip: { callbacks: { label: (c) => ` ${c.label}: ${fmt(c.parsed)} (${Math.round(100 * c.parsed / (c.dataset.data.reduce((a, b) => a + b, 0) || 1))}%)` } } } } });
+
+  function drawCharts(A, P) {
+    const C = pal();
+    // Exec
+    const segN = SEGS.map((s) => P.filter((p) => p.seg === s).length);
+    mk("cExecSeg", dn(SEGS.map((s, i) => s), segN, [C[0], C[1], C[2], C[7]]), (l) => toggle("seg", l));
+    const cos = [...new Set(people.map((p) => p.co))].sort();
+    mk("cExecCo", { type: "bar", data: { labels: cos, datasets: [
+      { label: "Licensed", data: cos.map((c) => P.filter((p) => p.co === c).length), backgroundColor: C[7] },
+      { label: "Active (90d)", data: cos.map((c) => P.filter((p) => p.co === c && p.active).length), backgroundColor: C[0] },
+      { label: "Agent builders", data: cos.map((c) => P.filter((p) => p.co === c && p.built).length), backgroundColor: C[1] },
+    ] }, options: { scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } } }, (l) => toggle("company", l));
+    const uc = count(A, (a) => a.useCase);
+    mk("cExecUC", { type: "bar", data: { labels: uc.map((x) => x[0]), datasets: [{ label: "Agents", data: uc.map((x) => x[1]), backgroundColor: uc.map((x) => f.useCase && f.useCase !== x[0] ? C[7] : C[0]), borderRadius: 4 }] }, options: hbar({ plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, ticks: { precision: 0 } }, y: { ticks: { callback(v) { return short(this.getLabelForValue(v), 34); } } } } }) }, (l) => toggle("useCase", l));
+    const top = [...P].sort((a, b) => b.prompts - a.prompts).slice(0, 10);
+    mk("cExecTop", { type: "bar", data: { labels: top.map((p) => p.name), datasets: [{ label: "Prompts", data: top.map((p) => p.prompts), backgroundColor: C[1], borderRadius: 4 }] }, options: hbar({ plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true }, y: { ticks: { callback(v) { return short(this.getLabelForValue(v)); } } } } }) }, (l) => { const p = people.find((x) => x.name === l); if (p) toggle("user", p.id); });
+
+    // Agents tab
+    mk("cAgUC", dn(uc.map((x) => x[0]), uc.map((x) => x[1]), C), (l) => toggle("useCase", l));
+    const cr = count(A, (a) => a.owner).slice(0, 10);
+    mk("cAgCr", { type: "bar", data: { labels: cr.map((x) => nameOf(x[0])), datasets: [{ label: "Agents", data: cr.map((x) => x[1]), backgroundColor: C[1], borderRadius: 4 }] }, options: hbar({ plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, ticks: { precision: 0 } }, y: { ticks: { callback(v) { return short(this.getLabelForValue(v), 20); } } } } }) }, (l) => { const o = cr.find((x) => nameOf(x[0]) === l); if (o) toggle("creator", o[0]); });
+    const bu = P.filter((p) => p.built).length;
+    mk("cAgBU", dn(["Built ≥1 agent", "Use only"], [bu, P.length - bu], [C[1], C[7]]), (l) => toggle("creator", l === "Use only" ? "__n" : "__b"));
+    const qs = [...new Set(agents.map((a) => a.q))].sort();
+    const qc = qs.map((q) => A.filter((a) => a.q === q).length);
+    mk("cAgTime", { type: "bar", data: { labels: qs, datasets: [{ label: "Agents created", data: qc, backgroundColor: qs.map((q) => f.period && f.period !== q ? C[7] : C[0]), borderRadius: 4 }] }, options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } } }, (l) => toggle("period", l));
+    const ucs = [...new Set(agents.map((a) => a.useCase))];
+    const cr2 = count(A, (a) => a.owner).slice(0, 8).map((x) => x[0]);
+    mk("cAgStack", { type: "bar", data: { labels: cr2.map(nameOf), datasets: ucs.map((u, i) => ({ label: u, data: cr2.map((o) => A.filter((a) => a.owner === o && a.useCase === u).length), backgroundColor: C[i % 8], borderRadius: 2 })) },
+      options: { scales: { x: { stacked: true, ticks: { callback(v) { return short(this.getLabelForValue(v), 12); } } }, y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } } }, plugins: { legend: { labels: { font: { size: 10 } } } } } }, (l, di) => toggle("useCase", ucs[di]));
+
+    // Usage tab
+    mk("cUsApp", { type: "bar", data: { labels: APPS.map(([, n]) => n), datasets: [
+      { label: "Ever used", data: APPS.map(([k]) => P.filter((p) => p.apps[k]).length), backgroundColor: C[7] },
+      { label: "Active last 90 days", data: APPS.map(([k]) => P.filter((p) => p.stamps[k] && (REPORT - p.stamps[k]) / DAY <= 90).length), backgroundColor: C[0] },
+    ] }, options: { scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } } }, (l) => { const a = APPS.find(([, n]) => n === l); if (a) toggle("app", a[0]); });
+    const sw = sum(P, (p) => p.pWork), sweb = sum(P, (p) => p.pWeb), sap = sum(P, (p) => p.pApp);
+    mk("cUsPrompt", dn(["Copilot Chat (work)", "Copilot Chat (web)", "In-app & other"], [sw, sweb, sap], [C[0], C[2], C[1]]));
+    mk("cUsSeg", dn(SEGS, SEGS.map((s) => P.filter((p) => p.seg === s).length), [C[0], C[1], C[2], C[7]]), (l) => toggle("seg", l));
+    mk("cUsTop", { type: "bar", data: { labels: top.map((p) => p.name), datasets: [
+      { label: "Chat (work)", data: top.map((p) => p.pWork), backgroundColor: C[0] },
+      { label: "Chat (web)", data: top.map((p) => p.pWeb), backgroundColor: C[2] },
+      { label: "In-app & other", data: top.map((p) => p.pApp), backgroundColor: C[1] },
+    ] }, options: hbar({ scales: { x: { stacked: true, beginAtZero: true }, y: { stacked: true, ticks: { callback(v) { return short(this.getLabelForValue(v), 20); } } } } }) }, (l) => { const p = people.find((x) => x.name === l); if (p) toggle("user", p.id); });
+  }
+
+  // ---------- KPIs & insights ----------
+  function drawKpis(A, P) {
+    const act = P.filter((p) => p.active).length;
+    const cr = count(A, (a) => a.owner);
+    const appU = APPS.map(([k, n]) => [n, P.filter((p) => p.apps[k]).length]).sort((a, b) => b[1] - a[1]);
+    const uc = count(A, (a) => a.useCase);
+    const k = (l, v, s, sm) => `<div class="card kpi"><div class="l">${l}</div><div class="v${sm ? " sm" : ""}">${esc(v)}</div><div class="s">${esc(s)}</div></div>`;
+    $("#kpis").innerHTML =
+      k("Active users", fmt(act), `of ${fmt(P.length)} licensed · last 90 days`) +
+      k("Total agents", fmt(A.length), `${new Set(A.map((a) => a.owner)).size} creators`) +
+      k("Top creator", cr.length ? nameOf(cr[0][0]) : "–", cr.length ? `${cr[0][1]} agents` : "", true) +
+      k("Most-used Copilot app", appU.length && appU[0][1] ? appU[0][0] : "–", appU.length ? `${appU[0][1]} users` : "", true) +
+      k("Top use case", uc.length ? uc[0][0] : "–", uc.length ? `${uc[0][1]} agents · ${Math.round(100 * uc[0][1] / A.length)}%` : "", true);
+  }
+  function drawInsights(A, P) {
+    const li = [];
+    if (!P.length && !A.length) { $("#insights").innerHTML = `<h3>Key insights</h3><div class="hint">No data matches the current filters.</div>`; return; }
+    const act = P.filter((p) => p.active).length;
+    if (P.length) li.push(`<b>Adoption is broad:</b> ${act} of ${P.length} licensed users (${Math.round(100 * act / P.length)}%) used Copilot in the last 90 days; ${P.filter((p) => p.seg === "Power").length} are power users (200+ prompts) and ${P.filter((p) => p.seg === "Casual" || p.seg === "Dormant").length} are casual or dormant.`);
+    const tot = sum(P, (p) => p.prompts);
+    const top5 = [...P].sort((a, b) => b.prompts - a.prompts).slice(0, 5);
+    if (tot) li.push(`<b>Usage is concentrated:</b> the top ${top5.length} users (${top5.map((p) => p.name.split(" ")[0]).join(", ")}) account for ${Math.round(100 * sum(top5, (p) => p.prompts) / tot)}% of ${fmt(tot)} prompts.`);
+    const chatU = P.filter((p) => p.apps.chat).length;
+    const appRank = APPS.map(([k, n]) => [n, P.filter((p) => p.apps[k]).length]).sort((a, b) => b[1] - a[1]);
+    if (P.length) li.push(`<b>Copilot Chat leads, in-app is lower:</b> ${chatU} users have used Copilot Chat vs. ${appRank[appRank.length - 1][1]} for ${appRank[appRank.length - 1][0]}; Chat (work) drives ${Math.round(100 * sum(P, (p) => p.pWork) / (tot || 1))}% of prompts.`);
+    if (A.length) {
+      const uc = count(A, (a) => a.useCase);
+      const cr = count(A, (a) => a.owner);
+      const t3 = cr.slice(0, 3);
+      li.push(`<b>Why people build agents:</b> “${uc[0][0]}” leads with ${uc[0][1]} agents (${Math.round(100 * uc[0][1] / A.length)}%)${uc[1] ? `, followed by “${uc[1][0]}” (${uc[1][1]})` : ""}.`);
+      li.push(`<b>Building is concentrated:</b> ${cr.length} people created ${A.length} agents; the top ${t3.length} (${t3.map((x) => nameOf(x[0])).join(", ")}) built ${Math.round(100 * sum(t3, (x) => x[1]) / A.length)}%. ${P.length ? `${P.filter((p) => p.built).length} of ${P.length} licensed users (${Math.round(100 * P.filter((p) => p.built).length / P.length)}%) have built an agent.` : ""}`);
+      const other = A.filter((a) => a.useCase === "Other").length;
+      if (other) li.push(`<b>Opportunity:</b> ${other} agents are still classed “Other” (often default-named “New agent” or untitled) — good candidates for clean-up or coaching.`);
+    }
+    $("#insights").innerHTML = `<h3>Key insights</h3><div class="hint">Updates with your filters</div><ul>${li.map((x) => `<li>${x}</li>`).join("")}</ul>`;
+  }
+
+  // ---------- tables ----------
+  function sortRows(rows, key) {
+    const s = sortS[key];
+    return [...rows].sort((a, b) => {
+      const x = a[s.k], y = b[s.k];
+      return (typeof x === "number" && typeof y === "number" ? x - y : String(x ?? "").localeCompare(String(y ?? ""), undefined, { numeric: true })) * s.d;
+    });
+  }
+  function drawTable(id, key, cols, rows, qSel, cntSel, search) {
+    const q = $(qSel).value.trim().toLowerCase();
+    let r = rows.filter((x) => !q || search(x).toLowerCase().includes(q));
+    r = sortRows(r, key);
+    $(cntSel).textContent = `${r.length} of ${rows.length} rows`;
+    const s = sortS[key];
+    $(id).innerHTML = `<thead><tr>${cols.map((c) => `<th data-k="${c.k}">${esc(c.t)}${s.k === c.k ? `<span class="ar">${s.d > 0 ? "▲" : "▼"}</span>` : ""}</th>`).join("")}</tr></thead><tbody>` +
+      (r.length ? r.map((x) => `<tr>${cols.map((c) => `<td class="${c.n ? "num" : ""}">${c.r ? c.r(x) : esc(x[c.k])}</td>`).join("")}</tr>`).join("") : `<tr><td colspan="${cols.length}" class="empty">No rows match.</td></tr>`) + "</tbody>";
+    $(id).querySelectorAll("th").forEach((th) => th.addEventListener("click", () => { const k = th.dataset.k; sortS[key] = { k, d: sortS[key].k === k ? -sortS[key].d : 1 }; render(); }));
+  }
+  const tick = (v) => v ? `<span class="dot">✓</span>` : `<span class="dim">–</span>`;
+  function drawTables(A, P) {
+    drawTable("#tAg", "ag", [
+      { k: "name", t: "Agent" }, { k: "who", t: "User / creator" }, { k: "co", t: "Company" },
+      { k: "created", t: "Created" }, { k: "useCase", t: "Primary use case", r: (x) => `<span class="pill">${esc(x.useCase)}</span>` },
+    ], A, "#qAg", "#nAg", (x) => [x.name, x.who, x.useCase, x.co, x.created].join(" "));
+    drawTable("#tUs", "us", [
+      { k: "name", t: "User" }, { k: "co", t: "Company" },
+      { k: "seg", t: "Segment", r: (x) => `<span class="pill ${x.seg === "Power" ? "p-power" : ""}">${x.seg}</span>` },
+      { k: "prompts", t: "Prompts", n: 1 }, { k: "pWork", t: "Chat (work)", n: 1 }, { k: "pWeb", t: "Chat (web)", n: 1 },
+      ...APPS.map(([k, n]) => ({ k: "a_" + k, t: n.replace(" (general)", ""), r: (x) => tick(x.apps[k]) })),
+      { k: "built", t: "Agents built", n: 1 },
+    ], P.map((p) => ({ ...p, ...Object.fromEntries(APPS.map(([k]) => ["a_" + k, p.apps[k] ? 1 : 0])) })), "#qUs", "#nUs", (x) => [x.name, x.co, x.seg].join(" "));
+  }
+
+  // ---------- render ----------
+  function render() {
+    syncFilters();
+    const { A, P } = compute();
+    drawKpis(A, P); drawInsights(A, P); drawCharts(A, P); drawTables(A, P);
+  }
+
+  $("#themeBtn").addEventListener("click", () => {
+    const t = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", t);
+    render();
+  });
+  $("#tabs").querySelectorAll(".tab").forEach((b) => b.addEventListener("click", () => {
+    document.querySelectorAll(".tab").forEach((x) => x.classList.toggle("active", x === b));
+    document.querySelectorAll(".panel").forEach((p) => p.classList.toggle("active", p.id === "p-" + b.dataset.tab));
+    Object.values(charts).forEach((c) => c.resize());
+  }));
+  $("#qAg").addEventListener("input", render);
+  $("#qUs").addEventListener("input", render);
+
+  $("#sub").textContent = `Q'Straint & BraunAbility Europe · Microsoft 365 Copilot report as of 13 Dec 2026 · ${people.length} licensed users · ${agents.length} agents`;
+  const future = DATA.usage.reduce((n, u) => n + ["last","chat","teams","word","excel","ppt","outlook"].filter((k) => u[k] && u[k] > "2026-12-13").length, 0);
+  $("#foot").textContent = "Source: Dec QBAE Copilot Stats.xlsx (Agents and Usage tabs). Active = any Copilot activity in the 90 days to the report date. The Agents sheet has no separate agent-type or creator column, so the agent owner is treated as both user and creator, and agent type is replaced by creation quarter. Use cases are inferred classifications." + (future ? ` ${future} activity dates fall after the report date and were capped at it.` : "");
+  buildFilters();
+  render();
+})();
+</script>
+</body>
+</html>
